@@ -1,0 +1,8 @@
+Participant,Block,Stimulus,Modality,Rank,Filename,Score
+17,1,shepard,both,1,pitch_decrease_strong_220to110Hz.wav,-4.4
+17,1,shepard,both,2,pitch_decrease_mild_220to156Hz.wav,-2.6
+17,1,shepard,both,3,shepard_rising_haptic.wav,-1.5
+17,1,shepard,both,4,shepard_falling_haptic.wav,-0.8
+17,1,shepard,both,5,pitch_constant_220to220Hz.wav,0.0
+17,1,shepard,both,6,pitch_increase_mild_220to311Hz.wav,4.2
+17,1,shepard,both,7,pitch_increase_strong_220to440Hz.wav,6.2
