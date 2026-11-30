@@ -22,7 +22,7 @@ increasing).
 
 ## Data pipeline
 
-Full step-by-step procedure, the data decisions log, and known problems with the analysis: [docs/PROCEDURE.md](docs/PROCEDURE.md).
+Full step-by-step procedure, the data decisions log, and known problems with the analysis: [docs/PROCEDURE.md](docs/PROCEDURE.md). What each figure shows and how to read it: [docs/FIGURES.md](docs/FIGURES.md).
 
 ```
 experiment/main.py  ->  data/raw  ->  (manual sort)  ->  data/sorted  ->  cleandata.py  ->  data/clean  ->  analysis/*.R
