@@ -2,7 +2,8 @@
 # plotting.R
 # Visualizations — Auditory Illusions Experiment
 # ============================================================
-# Run analysis.R first, or uncomment the CSV load block below.
+# Loads the clean data itself (run from the project root).
+# Figures are saved to figures/ (tracked in git).
 #
 # Three plot types per dataset (4 datasets = 12 plots total):
 #   Plot A: Boxplot — Score_N by Modality (x-axis)
@@ -19,20 +20,17 @@ library(ggpubr)
 # ============================================================
 
 root_path   <- "data/clean/"   # relative to the project root (run from the project folder)
-results_dir <- paste0(root_path, "anova_results/")
-plots_dir   <- paste0(root_path, "plots/")
+plots_dir   <- "figures/"
 if (!dir.exists(plots_dir)) dir.create(plots_dir, recursive = TRUE)
 
 # ============================================================
-# LOAD DATA
-# Option 1: already in environment from analysis.R — skip block
-# Option 2: load from saved CSVs (uncomment below)
+# LOAD DATA (Score_N = symmetric per-participant scaling)
 # ============================================================
 
-# risset_ranking    <- read.csv(paste0(results_dir, "risset_ranking_long.csv"))
-# risset_flashcards <- read.csv(paste0(results_dir, "risset_flashcards_long.csv"))
-# shepard_ranking    <- read.csv(paste0(results_dir, "shepard_ranking_long.csv"))
-# shepard_flashcards <- read.csv(paste0(results_dir, "shepard_flashcards_long.csv"))
+risset_ranking     <- read.table(paste0(root_path, "risset_ranking.txt"),     header = TRUE, sep = "	")
+risset_flashcards  <- read.table(paste0(root_path, "risset_flashcards.txt"),  header = TRUE, sep = "	")
+shepard_ranking    <- read.table(paste0(root_path, "shepard_ranking.txt"),    header = TRUE, sep = "	")
+shepard_flashcards <- read.table(paste0(root_path, "shepard_flashcards.txt"), header = TRUE, sep = "	")
 
 # ============================================================
 # STIMULUS ORDER & LABELS
@@ -166,8 +164,13 @@ modality_colors <- c(
 
 get_stars <- function(df, x_var) {
   formula <- as.formula(paste("Score_N ~", x_var))
+  # Collapse the other factor first: one value per participant per level,
+  # otherwise the paired t-test pairs rows across stimuli (pseudoreplication).
+  df_agg <- df %>%
+    group_by(Participant, .data[[x_var]]) %>%
+    summarise(Score_N = mean(Score_N), .groups = "drop")
   ph <- tryCatch({
-    df %>%
+    df_agg %>%
       pairwise_t_test(formula, paired = TRUE, p.adjust.method = "bonferroni") %>%
       add_significance("p.adj") %>%
       filter(!p.adj.signif %in% c("ns"))

@@ -21,35 +21,17 @@ library(ggpubr)
 # ============================================================
 
 root_path   <- "data/clean/"   # relative to the project root (run from the project folder)
-results_dir <- paste0(root_path, "anova_results/")
+
+# Which score column to analyse:
+#   "Score_N" = symmetric per-participant scaling, Score / max|Score| (main analysis)
+#   "Score"   = raw -10..+10 rating (sensitivity check)
+SCORE_COL <- "Score_N"
+
+results_dir <- paste0(root_path, "anova_results", if (SCORE_COL == "Score_N") "" else "_raw", "/")
 if (!dir.exists(results_dir)) dir.create(results_dir, recursive = TRUE)
 
-# ============================================================
-# ILLUSION STIMULI
-# Used for the planned haptic vs audio transfer contrast
-# ============================================================
-
-ILLUSION_STIMULI <- list(
-  risset  = c("risset_accelerating_haptic.wav", "risset_decelerating_haptic.wav"),
-  shepard = c("shepard_falling_haptic.wav", "shepard_rising_haptic.wav")
-)
-
-# ============================================================
-# ANCHOR / CONSTANT STIMULI
-# These are the "no change" neutral stimuli (e.g. pitch_constant,
-# ramp_90to90BPM). They are expected to have zero or near-zero
-# variance across modalities since there's no illusion to perceive.
-# Excluded from per-stimulus simple-effects ANOVAs (Section 8)
-# because a repeated-measures ANOVA on a constant vector has a
-# singular covariance matrix and cannot compute sphericity —
-# this is not a data error, it's the expected behavior for a
-# neutral anchor.
-# ============================================================
-
-ANCHOR_STIMULI <- c(
-  "pitch_constant_220to220Hz.wav",
-  "ramp_90to90BPM_12s_210Hz.wav"
-)
+# Stimulus definitions (illusion stimuli, anchors, expected direction)
+source("analysis/stimuli.R")
 
 # ============================================================
 # 1. LOAD DATA
@@ -69,7 +51,9 @@ prepare_df <- function(df) {
     Participant = factor(Participant),
     Modality    = factor(Modality, levels = c("audio", "haptic", "both")),
     Filename    = factor(Filename)
-  )
+  ) %>%
+    mutate(Score_N = .data[[SCORE_COL]]) %>%   # all analyses below use Score_N
+    add_direction("Score_N")                   # adds Direction, Score_D
 }
 
 risset_ranking    <- prepare_df(risset_ranking)
@@ -241,39 +225,60 @@ names(anova_results) <- names(datasets)
 
 # ============================================================
 # 7. POST-HOC TESTS (Bonferroni)
-# Only run when omnibus main effect is significant
+# Modality: always (3 tests). Stimulus: only when omnibus effect significant
 # ============================================================
 
 cat("\n\n=== POST-HOC COMPARISONS (Bonferroni) ===\n")
 
+# NOTE: the ANOVA is fit on the long data (21 rows per participant), but a
+# pairwise t-test run directly on that long data would pair rows by position
+# and treat the 7 stimuli (or 3 modalities) as independent repeats of one
+# participant (pseudoreplication). So each comparison first collapses the
+# other factor to ONE value per participant per level, then runs a paired
+# t-test on those.
+#   Modality : mean DIRECTION-CORRECTED score over the 6 non-anchor stimuli
+#              (plain signed averages cancel out, since half the stimuli go
+#              down and half go up). This is the "how well did this modality
+#              convey the right direction" comparison. Always run: 3 tests only.
+#   Stimulus : mean signed score over the 3 modalities, one value per
+#              participant per stimulus. Only run when the omnibus Stimulus
+#              effect is significant.
+
 run_posthoc <- function(df, anova_res, label) {
-  cat(sprintf("\n--- %s ---\n", label))
+  cat(sprintf("
+--- %s ---
+", label))
   out <- list()
-  
-  # Modality
-  if (!is.na(anova_res$mod_p) && anova_res$mod_p < .05) {
-    cat("\nModality pairwise comparisons:\n")
-    ph <- df %>%
-      pairwise_t_test(Score_N ~ Modality, paired = TRUE,
-                      p.adjust.method = "bonferroni")
-    print(ph)
-    out$modality <- ph
-  } else {
-    cat("\nModality: omnibus p >= .05 — post-hoc skipped\n")
-  }
-  
-  # Stimulus
+
+  cat("
+Modality pairwise comparisons (direction-corrected score, mean per participant):
+")
+  ph <- df %>%
+    filter(!is.na(Score_D)) %>%
+    group_by(Participant, Modality) %>%
+    summarise(Score_D = mean(Score_D), .groups = "drop") %>%
+    pairwise_t_test(Score_D ~ Modality, paired = TRUE,
+                    p.adjust.method = "bonferroni")
+  print(ph)
+  out$modality <- ph
+
   if (!is.na(anova_res$stim_p) && anova_res$stim_p < .05) {
-    cat("\nStimulus pairwise comparisons:\n")
+    cat("
+Stimulus pairwise comparisons (mean over modalities, one value per participant):
+")
     ph <- df %>%
+      group_by(Participant, Filename) %>%
+      summarise(Score_N = mean(Score_N), .groups = "drop") %>%
       pairwise_t_test(Score_N ~ Filename, paired = TRUE,
                       p.adjust.method = "bonferroni")
     print(ph)
     out$stimulus <- ph
   } else {
-    cat("\nStimulus: omnibus p >= .05 — post-hoc skipped\n")
+    cat("
+Stimulus: omnibus p >= .05 — post-hoc skipped
+")
   }
-  
+
   out
 }
 
@@ -386,54 +391,87 @@ cat("\n\n=== PLANNED CONTRAST: Haptic vs Audio — Illusion Stimuli ===\n")
 cat("(Bonferroni corrected across 4 contrasts: 2 tasks x 2 stimulus sets)\n\n")
 
 run_transfer_contrast <- function(df, family, label) {
-  cat(sprintf("\n--- %s ---\n", label))
-  
+  cat(sprintf("
+--- %s ---
+", label))
+
   illusion_files <- ILLUSION_STIMULI[[family]]
   df_ill <- df %>% filter(Filename %in% illusion_files,
                           Modality %in% c("audio", "haptic"))
-  
+
   if (n_distinct(df_ill$Participant) < 2) {
-    cat("  Not enough participants for contrast — skipped\n")
+    cat("  Not enough participants for contrast — skipped
+")
     return(invisible(NULL))
   }
-  
-  cat(sprintf("  Illusion stimuli: %s\n", paste(illusion_files, collapse = ", ")))
-  cat(sprintf("  Rows in subset: %d\n\n", nrow(df_ill)))
-  
-  # Paired t-test: haptic vs audio, collapsed across illusion stimuli
-  audio_scores  <- df_ill %>% filter(Modality == "audio")  %>%
-    group_by(Participant) %>% summarise(m = mean(Score_N), .groups = "drop")
-  haptic_scores <- df_ill %>% filter(Modality == "haptic") %>%
-    group_by(Participant) %>% summarise(m = mean(Score_N), .groups = "drop")
-  
-  combined <- inner_join(audio_scores, haptic_scores,
-                         by = "Participant", suffix = c("_audio", "_haptic"))
-  
-  cat("  Per-participant means (illusion stimuli only):\n")
-  print(combined)
-  
-  t_res <- t.test(combined$m_haptic, combined$m_audio,
+
+  cat(sprintf("  Illusion stimuli: %s
+", paste(illusion_files, collapse = ", ")))
+  cat(sprintf("  Rows in subset: %d
+", nrow(df_ill)))
+  cat("  Scores are DIRECTION-CORRECTED (Score_D): the decelerating/falling
+")
+  cat("  stimulus is sign-flipped before averaging, so positive = right direction.
+")
+  cat("  (Averaging raw signed scores of an up and a down stimulus would cancel out.)
+
+")
+
+  # One value per participant per modality: mean Score_D over the 2 illusion stimuli
+  per_mod <- df_ill %>%
+    group_by(Participant, Modality) %>%
+    summarise(m = mean(Score_D), .groups = "drop") %>%
+    pivot_wider(names_from = Modality, values_from = m, names_prefix = "m_")
+
+  cat("  Per-participant mean direction-corrected score (illusion stimuli only):
+")
+  print(per_mod)
+
+  t_res <- t.test(per_mod$m_haptic, per_mod$m_audio,
                   paired = TRUE, alternative = "two.sided")
-  
+
   # Bonferroni correction across 4 planned contrasts
   p_adj <- min(t_res$p.value * 4, 1)
-  
-  cat(sprintf("\n  Paired t-test: t(%d) = %.3f, p = %.4f, p.adj (Bonf x4) = %.4f\n",
+
+  cat(sprintf("
+  Paired t-test: t(%d) = %.3f, p = %.4f, p.adj (Bonf x4) = %.4f
+",
               t_res$parameter, t_res$statistic, t_res$p.value, p_adj))
-  cat(sprintf("  Mean audio score  (illusion): %.3f\n", mean(combined$m_audio)))
-  cat(sprintf("  Mean haptic score (illusion): %.3f\n", mean(combined$m_haptic)))
-  
-  same_direction <- sign(mean(combined$m_audio)) == sign(mean(combined$m_haptic))
-  cat(sprintf("  Same direction (transfer indicator): %s\n",
+  cat(sprintf("  Mean audio score  (illusion, direction-corrected): %.3f
+", mean(per_mod$m_audio)))
+  cat(sprintf("  Mean haptic score (illusion, direction-corrected): %.3f
+", mean(per_mod$m_haptic)))
+  cat(sprintf("  Haptic - audio difference: %.3f  (95%% CI %.3f to %.3f)
+",
+              unname(t_res$estimate), t_res$conf.int[1], t_res$conf.int[2]))
+
+  same_direction <- sign(mean(per_mod$m_audio)) == sign(mean(per_mod$m_haptic))
+  cat(sprintf("  Same direction (transfer indicator): %s
+",
               ifelse(same_direction, "YES", "NO")))
-  
-  list(t_result = t_res, p_adj = p_adj, data = combined)
+
+  list(t_result = t_res, p_adj = p_adj, data = per_mod)
 }
 
 contrast_results <- lapply(names(datasets), function(nm) {
   run_transfer_contrast(datasets[[nm]], stimulus_family[[nm]], nm)
 })
 names(contrast_results) <- names(datasets)
+
+contrast_table <- map_dfr(names(contrast_results), function(nm) {
+  r <- contrast_results[[nm]]
+  if (is.null(r)) return(NULL)
+  tibble(dataset = nm,
+         mean_audio  = mean(r$data$m_audio),
+         mean_haptic = mean(r$data$m_haptic),
+         diff_haptic_minus_audio = unname(r$t_result$estimate),
+         ci_low  = r$t_result$conf.int[1],
+         ci_high = r$t_result$conf.int[2],
+         t = unname(r$t_result$statistic),
+         df = unname(r$t_result$parameter),
+         p = r$t_result$p.value,
+         p_adj_bonf4 = r$p_adj)
+})
 
 # ============================================================
 # 10. EXPORT
@@ -447,6 +485,8 @@ safe_write <- function(x, path) {
     cat(sprintf("  Saved: %s\n", basename(path)))
   }
 }
+
+safe_write(contrast_table, paste0(results_dir, "planned_contrast_haptic_vs_audio.csv"))
 
 for (nm in names(datasets)) {
   # ANOVA table

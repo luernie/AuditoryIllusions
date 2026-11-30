@@ -12,11 +12,13 @@ produces 4 tab-delimited .txt files for RStudio:
 Each file has columns:
     Participant  Modality  Filename  Score  Score_N
 
-Normalisation: two-sided, per participant across all stimuli/modalities
-    Score_N =  Score / max( positive scores)   for Score > 0
-    Score_N =  Score / abs(min(negative scores)) for Score < 0  [result is negative]
-    Score_N =  0                                for Score == 0
-    → positive side anchors at +1, negative side anchors at -1 independently.
+Score    = raw rating (-10 .. +10)
+    Score_N  = symmetric per-participant scaling, separately within each of the
+               4 files, pooled over that participant's 21 rows:
+                   Score_N = Score / max(|Score|)
+               One divisor per participant, so the participant's strongest
+               response is exactly +1 or -1, zero stays zero, and positive and
+               negative ratings keep their relative size.
 
 Usage:
     python clean_data.py
@@ -54,28 +56,16 @@ def load_csv(filepath: str) -> pd.DataFrame:
     return df
 
 
-def normalise_two_sided(series: pd.Series) -> pd.Series:
+def normalise_symmetric(series: pd.Series) -> pd.Series:
     """
-    Two-sided normalisation per participant:
-      positive scores: divide by max of positive scores  → range (0, +1]
-      negative scores: divide by abs(min of negative scores) → range [-1, 0)
-      zeros stay zero.
-    If there are no positive or no negative scores, that side stays as-is
-    (avoids division by zero on a flat participant).
+    Symmetric per-participant scaling: divide every score by the participant's
+    largest absolute score. Preserves 0 and the ratio of positive to negative
+    ratings. A participant with all zeros is left unchanged.
     """
-    result = series.copy().astype(float)
-
-    pos_mask = series > 0
-    neg_mask = series < 0
-
-    if pos_mask.any():
-        pos_max = series[pos_mask].max()
-        result[pos_mask] = series[pos_mask] / pos_max
-
-    if neg_mask.any():
-        neg_min = series[neg_mask].min()   # most negative value
-        result[neg_mask] = series[neg_mask] / abs(neg_min)
-
+    result = series.astype(float)
+    max_abs = result.abs().max()
+    if max_abs > 0:
+        result = result / max_abs
     return result
 
 
@@ -128,7 +118,7 @@ def build_ranking(file_list: list) -> pd.DataFrame:
     """
     Reads ranking summary CSVs (one per participant).
     Score   = raw score from the ranking task
-    Score_N = two-sided normalisation per participant across all rows
+    Score_N = symmetric per-participant scaling (Score / max|Score|) across all rows
     """
     frames = []
     for fp in file_list:
@@ -152,7 +142,7 @@ def build_ranking(file_list: list) -> pd.DataFrame:
     combined["Score_N"] = (
         combined
         .groupby("Participant")["Score"]
-        .transform(normalise_two_sided)
+        .transform(normalise_symmetric)
     )
 
     # Round numeric columns to 3 decimal places
@@ -176,7 +166,7 @@ def build_flashcards(file_list: list) -> pd.DataFrame:
     """
     Reads flashcard averages CSVs (one per participant).
     Score   = the Average column from the flashcard averages file
-    Score_N = two-sided normalisation per participant across all rows
+    Score_N = symmetric per-participant scaling (Score / max|Score|) across all rows
     """
     frames = []
     for fp in file_list:
@@ -202,7 +192,7 @@ def build_flashcards(file_list: list) -> pd.DataFrame:
     combined["Score_N"] = (
         combined
         .groupby("Participant")["Score"]
-        .transform(normalise_two_sided)
+        .transform(normalise_symmetric)
     )
 
     # Round numeric columns to 3 decimal places
@@ -238,14 +228,11 @@ def sanity_check(df: pd.DataFrame, label: str):
     else:
         print(f"  OK [{label}]: all Score_N values within [-1, 1]")
 
-    # Check each participant has at least one +1 or -1
+    # Each participant's strongest response should be exactly +1 or -1
     for p, grp in df.groupby("Participant"):
-        has_pos_anchor = (grp["Score_N"] >= 1.0 - 1e-9).any()
-        has_neg_anchor = (grp["Score_N"] <= -1.0 + 1e-9).any()
-        if not has_pos_anchor and grp["Score"].max() > 0:
-            print(f"  WARNING [{label}] Participant {p}: no Score_N == +1.0")
-        if not has_neg_anchor and grp["Score"].min() < 0:
-            print(f"  WARNING [{label}] Participant {p}: no Score_N == -1.0")
+        top = grp["Score_N"].abs().max()
+        if grp["Score"].abs().max() > 0 and abs(top - 1.0) > 1e-3:
+            print(f"  WARNING [{label}] Participant {p}: max |Score_N| = {top:.3f}, expected 1")
 
 
 # -- entry point ---------------------------------------------------------------

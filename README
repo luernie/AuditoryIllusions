@@ -16,10 +16,13 @@ increasing).
 | `data/raw/` | Everything the experiment writes, untouched |
 | `data/sorted/` | Cleaned, hand-checked per-participant summaries |
 | `data/clean/` | The four analysis-ready `.txt` files (not tracked by git; regenerate any time) |
-| `analysis/` | R scripts for the ANOVA (`Analysis.R`) and plots (`Plotting.R`) |
+| `analysis/` | R scripts: ANOVA (`Analysis.R`), direction-corrected means (`Direction.R`), plots (`Plotting.R`), shared stimulus definitions (`stimuli.R`) |
+| `figures/` | Figures written by the R scripts (tracked in git) |
 | `archive/` | Pilot data from earlier versions of the experiment (not part of the current analysis) |
 
 ## Data pipeline
+
+Full step-by-step procedure, the data decisions log, and known problems with the analysis: [docs/PROCEDURE.md](docs/PROCEDURE.md).
 
 ```
 experiment/main.py  ->  data/raw  ->  (manual sort)  ->  data/sorted  ->  cleandata.py  ->  data/clean  ->  analysis/*.R
@@ -43,12 +46,12 @@ experiment/main.py  ->  data/raw  ->  (manual sort)  ->  data/sorted  ->  cleand
    `risset_ranking.txt`, `shepard_ranking.txt`, `risset_flashcards.txt`, `shepard_flashcards.txt`.
    Columns: `Participant  Modality  Score  Score_N  Filename`.
 
-   Normalization (`Score_N`) is two-sided and applied per participant, separately within each of the four
-   files: positive scores are divided by the participant's largest positive score, negative
-   scores by the absolute value of their most negative score, and zeros stay zero. Each side therefore
-   tops out at +1 and -1 independently.
+   Normalization (`Score_N`) is symmetric and applied per participant, separately within each of the four
+   files: every score is divided by the participant's largest absolute score, so their strongest response
+   is +1 or -1 and zero stays zero. The raw rating is kept in the `Score` column.
 
-4. **Analyse** with the R scripts in `analysis/`. Their `root_path` is set to a specific machine; change it to point at `data/clean/`.
+4. **Analyse** with the R scripts in `analysis/`, run from the project root (`Rscript analysis/Analysis.R`,
+   `Direction.R`, `Plotting.R`). Tables go to `data/clean/anova_results/`, figures to `figures/`.
 
 ## Setup
 

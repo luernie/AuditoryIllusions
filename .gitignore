@@ -10,3 +10,4 @@ data/clean/
 # Python cache
 __pycache__/
 *.pyc
+Rplots.pdf
