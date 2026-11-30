@@ -45,3 +45,26 @@ add_direction <- function(df, score_col = "Score_N") {
   df$Score_D   <- ifelse(dir == 0, NA_real_, df[[score_col]] * dir)
   df
 }
+
+# Load the four clean files into one long data frame with Direction / Score_D.
+# score_col: "Score_N" (symmetric scaling, default) or "Score" (raw).
+# Anchors (direction 0) are dropped. Run from the project root.
+load_direction_data <- function(root_path = "data/clean/", score_col = "Score_N") {
+  files <- c(risset_ranking     = "risset_ranking.txt",
+             risset_flashcards  = "risset_flashcards.txt",
+             shepard_ranking    = "shepard_ranking.txt",
+             shepard_flashcards = "shepard_flashcards.txt")
+  dat <- purrr::imap_dfr(files, function(f, nm) {
+    read.table(paste0(root_path, f), header = TRUE, sep = "\t") %>%
+      dplyr::mutate(dataset = nm,
+                    family  = sub("_.*", "", nm),
+                    task    = sub(".*_", "", nm))
+  }) %>%
+    dplyr::mutate(Participant = factor(Participant),
+                  Modality = factor(Modality, levels = c("audio", "haptic", "both"))) %>%
+    add_direction(score_col) %>%
+    dplyr::filter(Direction != 0)
+  dat$stim_type <- ifelse(dat$Filename %in% unlist(ILLUSION_STIMULI),
+                          "Illusion", "Real-change control")
+  dat
+}

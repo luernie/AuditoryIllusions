@@ -271,8 +271,8 @@ plot_C_individual <- function(df, subtitle_text, xlabels) {
   ggplot() +
     # Individual participant points
     geom_point(data = df_plot,
-               aes(x = x_jit, y = Score_N, color = Modality, shape = Participant),
-               size = 2, alpha = 0.45) +
+               aes(x = x_jit, y = Score_N, color = Modality),
+               size = 2, alpha = 0.45, shape = 16) +
     # This adds in the different shapes
     #scale_shape_manual(values = c(16, 17, 15), name = NULL) +
     

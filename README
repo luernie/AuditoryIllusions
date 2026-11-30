@@ -16,7 +16,7 @@ increasing).
 | `data/raw/` | Everything the experiment writes, untouched |
 | `data/sorted/` | Cleaned, hand-checked per-participant summaries |
 | `data/clean/` | The four analysis-ready `.txt` files (not tracked by git; regenerate any time) |
-| `analysis/` | R scripts: ANOVA (`Analysis.R`), direction-corrected means (`Direction.R`), plots (`Plotting.R`), shared stimulus definitions (`stimuli.R`) |
+| `analysis/` | R scripts: ANOVA (`Analysis.R`), direction-corrected means (`Direction.R`), transfer figures and heatmaps (`Transfer.R`), plots (`Plotting.R`), shared stimulus definitions (`stimuli.R`) |
 | `figures/` | Figures written by the R scripts (tracked in git) |
 | `archive/` | Pilot data from earlier versions of the experiment (not part of the current analysis) |
 
@@ -51,7 +51,7 @@ experiment/main.py  ->  data/raw  ->  (manual sort)  ->  data/sorted  ->  cleand
    is +1 or -1 and zero stays zero. The raw rating is kept in the `Score` column.
 
 4. **Analyse** with the R scripts in `analysis/`, run from the project root (`Rscript analysis/Analysis.R`,
-   `Direction.R`, `Plotting.R`). Tables go to `data/clean/anova_results/`, figures to `figures/`.
+   `Direction.R`, `Transfer.R`, `Plotting.R`). Tables go to `data/clean/anova_results/`, figures to `figures/`.
 
 ## Setup
 

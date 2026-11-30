@@ -32,25 +32,7 @@ for (d in c(out_dir, fig_dir)) if (!dir.exists(d)) dir.create(d, recursive = TRU
 source("analysis/stimuli.R")
 
 # ---- load ----------------------------------------------------
-files <- c(risset_ranking     = "risset_ranking.txt",
-           risset_flashcards  = "risset_flashcards.txt",
-           shepard_ranking    = "shepard_ranking.txt",
-           shepard_flashcards = "shepard_flashcards.txt")
-
-dat <- imap_dfr(files, function(f, nm) {
-  read.table(paste0(root_path, f), header = TRUE, sep = "\t") %>%
-    mutate(dataset = nm,
-           family  = sub("_.*", "", nm),
-           task    = sub(".*_", "", nm))
-}) %>%
-  mutate(Participant = factor(Participant),
-         Modality = factor(Modality, levels = c("audio", "haptic", "both"))) %>%
-  add_direction(SCORE_COL) %>%
-  filter(Direction != 0)          # drop anchors
-
-dat <- dat %>% mutate(
-  stim_type = ifelse(Filename %in% unlist(ILLUSION_STIMULI),
-                     "Illusion", "Real-change control"))
+dat <- load_direction_data(root_path, SCORE_COL)
 
 # ---- summary: one row per dataset x stimulus x modality ------------
 ci95 <- function(x) {

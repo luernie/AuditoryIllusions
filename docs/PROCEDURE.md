@@ -185,6 +185,20 @@ and the rank of the two illusion stimuli among the six. Outputs: `direction_by_s
 `figures/direction_percent_correct.png`. The expected direction of each stimulus is defined once, in
 `analysis/stimuli.R`.
 
+**Transfer figures (analysis/Transfer.R):** four views of how well haptic carries each stimulus, all on the
+direction-corrected score, saved to `figures/`:
+
+- `transfer_ratio.png`: haptic mean divided by audio mean per stimulus (1 = haptic matches audio, 0 = no
+  transfer), with bootstrap 95% CIs over participants. Unstable when the audio mean is near 0 (Risset
+  decelerating). Table in `data/clean/anova_results/transfer_ratio.csv`.
+- `transfer_slopes.png`: each participant's audio-to-haptic change for the four illusion stimuli, with the
+  count of participants who scored lower in haptic.
+- `transfer_distributions.png`: violin plus individual points for the illusion stimuli by modality; shows
+  the two-cluster split on Risset decelerating.
+- `heatmap_risset.png`, `heatmap_shepard.png`: participant by stimulus by modality, participants sorted by
+  overall mean score (lowest at the top). Useful for seeing whether a few participants or a whole stimulus
+  drive a weak result, and for the exclusion decision.
+
 **Figures:** `analysis/Plotting.R` writes the boxplots and individual-point plots (A_, B_, C_ per
 dataset) to `figures/`, which is tracked in git.
 
@@ -256,6 +270,7 @@ set `SCORE_COL <- "Score"` near the top of `Analysis.R` or `Direction.R`; result
 | Clean and scale | `python cleandata.py` | `data/sorted/` | `data/clean/*.txt` |
 | Analyze | `Rscript analysis/Analysis.R` | `data/clean/*.txt` | `data/clean/anova_results/` |
 | Direction-corrected means | `Rscript analysis/Direction.R` | `data/clean/*.txt` | `data/clean/anova_results/direction_*.csv`, `figures/direction_*.png` |
+| Transfer figures | `Rscript analysis/Transfer.R` | `data/clean/*.txt` | `figures/transfer_*.png`, `figures/heatmap_*.png`, `data/clean/anova_results/transfer_ratio.csv` |
 | Plot | `Rscript analysis/Plotting.R` | `data/clean/*.txt` | `figures/` |
 
 **Setup**
