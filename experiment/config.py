@@ -9,7 +9,7 @@ MODE = "trial"   # <-- "trial" for participants, "dev" for debugging
 # ── FOLDERS ───────────────────────────────────────────────────────────────────
 RISSET_FOLDER  = "AudioRatingRR"
 SHEPARD_FOLDER = "AudioRatingST"
-OUTPUT_FOLDER  = "data"
+OUTPUT_FOLDER  = "data/raw"
 
 # ── EXPERIMENT DEFINITIONS ────────────────────────────────────────────────────
 EXPERIMENTS = {

@@ -1,15 +1,15 @@
 """
 aggregate.py — builds summary files from raw experiment CSVs
 =============================================================
-Point it at your results folder and it produces two files per
+Point it at your raw data folder and it produces two files per
 participant/experiment combination:
 
   YYYYMMDD_HHMMSS_p001_risset_ranking_summary.csv
   YYYYMMDD_HHMMSS_p001_risset_flashcard_summary.csv
 
 Usage:
-  python aggregate.py                      # uses ./results by default
-  python aggregate.py path/to/results      # custom folder
+  python aggregate.py                      # uses ./data/raw by default
+  python aggregate.py path/to/folder       # custom folder
 
 It reads:
   - {date}_p001_block*_risset_*.csv                  (individual ranking blocks)
@@ -26,7 +26,7 @@ import re
 from collections import defaultdict
 from datetime import datetime
 
-RESULTS_FOLDER = sys.argv[1] if len(sys.argv) > 1 else "./results"
+RESULTS_FOLDER = sys.argv[1] if len(sys.argv) > 1 else "./data/raw"
 OUTPUT_FOLDER  = RESULTS_FOLDER
 
 NOW = datetime.now().strftime("%Y%m%d_%H%M%S")

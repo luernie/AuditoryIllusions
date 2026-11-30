@@ -6,4 +6,7 @@ tempo_ramps_simple/
 risset_classic/
 shepard_output/
 risset_fixed/
-output/
+data/clean/
+# Python cache
+__pycache__/
+*.pyc

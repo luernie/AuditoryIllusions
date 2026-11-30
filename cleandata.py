@@ -20,7 +20,7 @@ Normalisation: two-sided, per participant across all stimuli/modalities
 
 Usage:
     python clean_data.py
-    python clean_data.py --input_dir datasorted --output_dir output
+    python clean_data.py --input_dir data/sorted --output_dir data/clean
 """
 
 import os
@@ -32,8 +32,8 @@ import numpy as np
 
 
 # -- SET YOUR FOLDERS HERE -----------------------------------------------------
-INPUT_DIR  = "datasorted"
-OUTPUT_DIR = "output"
+INPUT_DIR  = "data/sorted"
+OUTPUT_DIR = "data/clean"
 # ------------------------------------------------------------------------------
 
 

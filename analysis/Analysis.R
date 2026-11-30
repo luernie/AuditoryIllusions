@@ -20,7 +20,7 @@ library(ggpubr)
 # PATHS — edit here
 # ============================================================
 
-root_path   <- "C:/Users/luern/Documents/CodingProjects/AuditoryIllusions/analysis/output/"
+root_path   <- "data/clean/"   # relative to the project root (run from the project folder)
 results_dir <- paste0(root_path, "anova_results/")
 if (!dir.exists(results_dir)) dir.create(results_dir, recursive = TRUE)
 
