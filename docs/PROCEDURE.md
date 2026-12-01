@@ -271,6 +271,7 @@ set `SCORE_COL <- "Score"` near the top of `Analysis.R` or `Direction.R`; result
 | Analyze | `Rscript analysis/Analysis.R` | `data/clean/*.txt` | `data/clean/anova_results/` |
 | Direction-corrected means | `Rscript analysis/Direction.R` | `data/clean/*.txt` | `data/clean/anova_results/direction_*.csv`, `figures/direction_*.png` |
 | Transfer figures | `Rscript analysis/Transfer.R` | `data/clean/*.txt` | `figures/transfer_*.png`, `figures/heatmap_*.png`, `data/clean/anova_results/transfer_ratio.csv` |
+| Dose-response + task agreement | `Rscript analysis/DoseTask.R` | `data/clean/*.txt` | `figures/dose_response.png`, `figures/task_agreement.png`, `data/clean/anova_results/task_agreement.csv` |
 | Plot | `Rscript analysis/Plotting.R` | `data/clean/*.txt` | `figures/` |
 
 **Setup**

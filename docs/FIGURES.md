@@ -22,6 +22,8 @@ Numbers quoted below come from the analysis output (`data/clean/anova_results/`)
 | Who transfers and who does not | `transfer_slopes.png` |
 | Why the Risset decelerating mean is about 0 | `transfer_distributions.png` |
 | Whether a few participants drive a result, and the exclusion decision | `heatmap_risset.png`, `heatmap_shepard.png` |
+| Does haptic respond to real changes in a graded way (dose-response) | `dose_response.png` |
+| Do ranking and flashcards agree (reliability) | `task_agreement.png` |
 | Share of people getting the direction right | `direction_percent_correct.png` |
 | Raw signed pattern with individual points | `C_<dataset>.png` |
 | Supplement only | `A_<dataset>.png`, `B_<dataset>.png` |
@@ -156,6 +158,63 @@ Numbers quoted below come from the analysis output (`data/clean/anova_results/`)
 
 ---
 
+## dose_response.png
+
+**Question:** does each modality respond to real changes in a graded way (bigger change, bigger rating), and where do the illusion stimuli fall relative to that?
+
+**Layout:** two stacked rows (Risset on top, Shepard below), each split into Ranking and Flashcard panels. X-axis, left of the grey vertical line: the real-change controls in order of size (Risset: end tempo 60, 70, 90 (constant), 110, 120 BPM from a 90 BPM start; Shepard: end pitch 110, 156, 220 (constant), 311, 440 Hz from a 220 Hz start). Right of the line: the two illusion stimuli (diamonds). Y-axis: signed normalized score (not direction-corrected: positive = rated rising / speeding up, negative = falling / slowing). Dots are means with 95% CIs, lines connect only the controls, colored by modality. The constant stimulus is included here as the zero point.
+
+**How to read:** a modality that tracks the real change rises steadily from bottom left to top right. A flat line means that modality does not carry the change. The illusion diamonds can be compared against the line for the same modality.
+
+**What it shows:**
+- **Risset controls:** all three modalities rise together from about -0.7 (60 BPM) to about +0.5 (120 BPM). Haptic follows the same line as audio, so haptic carries real tempo changes well.
+- **Risset illusions:** accelerating sits high in every modality (haptic about +0.6 in flashcards). Decelerating sits well above where a real tempo decrease would be (about -0.3 for audio and audio + haptic, about 0 for haptic), and its intervals cross 0.
+- **Shepard controls:** audio and audio + haptic rise steeply from about -0.8 (110 Hz) to about +0.9 (440 Hz). Haptic only is flat at about +0.1 to +0.2 across all five stimuli, including the strong real pitch changes.
+- **Shepard illusions:** audio and audio + haptic show the intended sign (falling negative, rising positive), weaker than the real pitch changes. Haptic only is near 0 and falls on the flat line.
+
+**Why it matters:** the flat haptic Shepard line shows the failure is not specific to the illusion; the motor and participants cannot convey pitch at all in this setup (see the LRA figures below). The Risset result is the opposite: haptic carries real tempo changes as well as audio does.
+
+**Caveats:** n = 16 to 17. The y-axis is signed, so this is not the same scale as `direction_means.png`. Illusion stimuli have no numeric "dose", so they are shown beside the controls, not on the same axis.
+
+**Suggested caption:** "Mean signed rating (95% CI) as a function of the size of the real tempo (top) or pitch (bottom) change, by modality and task. Diamonds to the right of the vertical line show the illusion stimuli."
+
+**Use:** main text; this is the figure for the claim that Shepard fails haptically even for real pitch changes.
+
+---
+
+## task_agreement.png
+
+**Question:** do the ranking task and the flashcard task give the same answer?
+
+**Layout:** four panels, one per illusion stimulus (Risset Accel., Risset Decel., Shepard Falling, Shepard Rising). Each point is one participant in one modality. X: ranking-task direction-corrected score. Y: flashcard-task direction-corrected score. Dashed diagonal = perfect agreement. Upper right = rated in the right direction in both tasks. Colored by modality. The panel label gives Pearson r and n.
+
+**How to read:** points hugging the diagonal mean the two tasks agree. Points in the upper left or lower right mean the tasks disagree about that participant.
+
+**What it shows:**
+- Overall Pearson r = 0.74 (Spearman 0.74, n = 198 points). By stimulus: Risset Accel. 0.77, Risset Decel. 0.74, Shepard Falling 0.59, Shepard Rising 0.53.
+- Risset Decel. is split into two clusters (upper right and lower left), which mirrors the two-cluster split in `transfer_distributions.png`, and the two tasks agree about which cluster a participant is in.
+- Shepard points are weaker and bunched near 0 because the signal is small, so the correlation is lower. Haptic points scatter widely.
+
+**Caveats:** the points are not independent (one participant contributes up to three points per panel), so r is descriptive, not a test. Many ranking scores are exactly +-1 (ties at the scale limit), which compresses the right and left edges. Saved table: `data/clean/anova_results/task_agreement.csv`.
+
+**Suggested caption:** "Agreement between the ranking and flashcard tasks for the four illusion stimuli. Each point is one participant in one modality; the dashed line is equality."
+
+**Use:** methods or supplement, as evidence that the two tasks measure the same thing.
+
+---
+
+## LRA hardware figures (not generated by the R scripts)
+
+These come from the Python scripts that drive the motor and an MPU-6050 accelerometer; they are in `AudioGenerators/`.
+
+- `AudioGenerators/motor_characterization/lra_frequency_response.png` (from `LRA_characterization.py`): top panel, RMS acceleration against commanded frequency (0 to 600 Hz), with a peak at 210 Hz and a broad plateau from about 140 to 450 Hz, falling off below about 100 Hz and above 450 Hz. Bottom panel: measured peak frequency against commanded frequency; the motor tracks the command closely from about 120 to 440 Hz and not below that.
+- `AudioGenerators/AudioRatingFFT/<stimulus>_response.png` (14 files, from `LRA_Stimulus_Response.py`): per stimulus, four panels: vibration intensity over time, spectrogram, dominant output frequency over time, and input versus output power spectrum. The raw numbers are in the matching `_fft_full.txt`, `_response.txt` and `_peaks.txt` files.
+- Example (`shepard_rising_haptic_response.png`): the output intensity stays roughly constant (about 1.5 g) with small periodic bumps, the dominant frequency stays near 190 to 250 Hz and repeats as a sawtooth, and the output spectrum is concentrated near the 210 Hz resonance. This is what the participants feel: the motor does not produce a clean rising pitch, which fits the flat haptic Shepard line in `dose_response.png`.
+
+**Use:** methods or supplement, to show what the motor actually delivered.
+
+---
+
 ## C_risset_ranking.png, C_risset_flashcards.png, C_shepard_ranking.png, C_shepard_flashcards.png
 
 **Question:** what does the signed pattern across stimuli and modalities look like, with every participant visible?
@@ -194,6 +253,7 @@ From the project root (after `python cleandata.py`):
 Rscript analysis/Analysis.R     # ANOVA tables, post-hoc tests, contrast
 Rscript analysis/Direction.R    # direction_means.png, direction_percent_correct.png
 Rscript analysis/Transfer.R     # transfer_*.png, heatmap_*.png
+Rscript analysis/DoseTask.R     # dose_response.png, task_agreement.png
 Rscript analysis/Plotting.R     # A_, B_, C_ figures
 ```
 
